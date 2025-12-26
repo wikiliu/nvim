@@ -1,40 +1,28 @@
 return {
   "stevearc/overseer.nvim",
-  commit = "b6ab6960a36b5ab8ae70eb0bc9f1a883d6d99a3f",
+  -- commit = "b6ab6960a36b5ab8ae70eb0bc9f1a883d6d99a3f",
   dependencies = {
     "akinsho/toggleterm.nvim",
   },
   cmd = "OverseerRun",
   lazy = true,
-  config = function()
-    require("overseer").setup({
-      strategy = {
-        "toggleterm",
-        -- load your default shell before starting the task
-        use_shell = true,
-        -- overwrite the default toggleterm "direction" parameter
-        direction = "horizontal",
-        -- overwrite the default toggleterm "highlights" parameter
-        highlights = table,
-        -- overwrite the default toggleterm "auto_scroll" parameter
-        auto_scroll = true,
-        -- have the toggleterm window close and delete the terminal buffer
-        -- automatically after the task exits
-        close_on_exit = false,
-        -- have the toggleterm window close without deleting the terminal buffer
-        -- automatically after the task exits
-        -- can be "never, "success", or "always". "success" will close the window
-        -- only if the exit code is 0.
-        quit_on_exit = "success",
-        -- open the toggleterm window when a task starts
-        open_on_start = true,
-        -- mirrors the toggleterm "hidden" parameter, and keeps the task from
-        -- being rendered in the toggleable window
-        hidden = true,
-        -- command to run when the terminal is created. Combine with `use_shell`
-        -- to run a terminal command before starting the task
-        on_create = nil,
+  opts = {
+    component_aliases = {
+      default = {
+        "on_exit_set_status",
+        "on_complete_notify",
+        { "open_output", on_start = "always", direction = "dock", focus = false },
+        { "on_complete_dispose", require_view = { "SUCCESS", "FAILURE" } },
       },
-    })
-  end,
+      default_vscode = {
+        "default",
+        "on_result_diagnostics",
+      },
+      default_builtin = {
+        "on_exit_set_status",
+        "on_complete_dispose",
+        { "unique", soft = true },
+      },
+    },
+  },
 }

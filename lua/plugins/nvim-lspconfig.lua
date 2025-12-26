@@ -26,7 +26,7 @@ return {
             return false
           end
           if is_git_repo() then
-            table.insert(opts.cmd, "--header-insertion=never")
+            table.insert(opts.cmd, "--function-arg-placeholders=0")
           end
         end,
         tsserver = function(_, opts)
