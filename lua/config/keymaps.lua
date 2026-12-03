@@ -151,5 +151,3 @@ vim.keymap.set({ "n", "i", "t" }, "<C-f>", function()
     postfix = "--fixed-strings",
   })
 end, { desc = "Find word in path folder" })
-vim.api.nvim_set_keymap("n", "<leader>ch", ":Copilot panel hide<CR>", { noremap = true, silent = true })
-vim.api.nvim_set_keymap("n", "<leader>co", ":Copilot panel<CR>", { noremap = true, silent = true })
