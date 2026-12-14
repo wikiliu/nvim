@@ -2,126 +2,63 @@
 -- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
 -- Add any additional keymaps here
 
--- Mapping data with "desc" stored directly by vim.keymap.set().
---
--- Please use this mappings table to set keyboard mapping since this is the
--- lower level configuration and more robust one. (which-key will
--- automatically pick-up stored data by this setting.)
--- vim.keymap.set("n", "<leader>cs", "<cmd>SymbolsOutline<cr>", { desc = "Symbols Outline" })
-vim.keymap.set("n", "<F7>", '<Cmd>execute v:count . "ToggleTerm"<CR>', { desc = "Term with border" })
-vim.keymap.set("t", "<F7>", "<Cmd>ToggleTerm<CR>", { desc = "Term with border" })
-vim.keymap.set("i", "<F7>", "<Esc><Cmd>ToggleTerm<CR>", { desc = "Term with border" })
-vim.keymap.set("n", "<leader>or", "<cmd>OverseerRun<cr>", { desc = "Overseer Run Task" })
-vim.keymap.set("n", "<leader>df", "<cmd>DiffFormatFile<cr>", { desc = "Diff format File" })
-vim.keymap.set("n", "<leader><F7>", "<cmd>ToggleTerm size= 10 direction=horizontal<cr>", { desc = "Term horizontal" })
+local map = vim.keymap.set
 
-vim.keymap.set("n", "<leader>cp", function()
+local function get_base_search_dir()
+  local dir = vim.g.base_search_dir
+  if dir == nil or dir == "" then
+    dir = require("utils.select-dir").load_dir()
+  end
+  return dir
+end
+
+-- Terminal
+map("n", "<F7>", '<Cmd>execute v:count . "ToggleTerm"<CR>', { desc = "Term with border" })
+map("t", "<F7>", "<Cmd>ToggleTerm<CR>", { desc = "Term with border" })
+map("i", "<F7>", "<Esc><Cmd>ToggleTerm<CR>", { desc = "Term with border" })
+map("n", "<leader><F7>", "<cmd>ToggleTerm size=10 direction=horizontal<cr>", { desc = "Term horizontal" })
+
+-- Tasks & Formatting
+map("n", "<leader>or", "<cmd>OverseerRun<cr>", { desc = "Overseer Run Task" })
+map("n", "<leader>df", "<cmd>DiffFormatFile<cr>", { desc = "Diff format file" })
+
+-- Clipboard & Editing
+map("n", "<leader>cp", function()
   vim.fn.setreg("+", vim.fn.expand("%:p"))
 end, { desc = "Copy full path to clipboard" })
+map("i", "jj", "<Esc>", { desc = "Exit insert mode" })
 
-vim.keymap.set("n", "<leader>fi", function()
-  local base_search_dir = vim.g.base_search_dir
-  if base_search_dir == nil or base_search_dir == "" then
-    base_search_dir = require("utils.select-dir").load_dir()
-  end
+-- Telescope & Directory Search
+map("n", "<leader>fi", function()
+  local dir = get_base_search_dir()
   local word_under_cursor = vim.fn.expand("<cword>")
   require("telescope").extensions.live_grep_args.live_grep_args({
     default_text = word_under_cursor,
-    search_dirs = { base_search_dir },
+    search_dirs = dir and { dir } or nil,
     postfix = "--fixed-strings",
   })
 end, { desc = "Find cursor word in path folder" })
-vim.keymap.set("n", "<leader>fI", function()
-  local base_search_dir = vim.g.base_search_dir
-  if base_search_dir == nil or base_search_dir == "" then
-    base_search_dir = require("utils.select-dir").load_dir()
-  end
+
+map("n", "<leader>fI", function()
+  local dir = get_base_search_dir()
   require("telescope").extensions.live_grep_args.live_grep_args({
-    search_dirs = { base_search_dir },
+    search_dirs = dir and { dir } or nil,
     postfix = "--fixed-strings",
   })
 end, { desc = "Find word in path folder" })
-vim.keymap.set(
-  "n",
-  "<leader>fg",
-  "<cmd>lua require('telescope').extensions.live_grep_args.live_grep_args()<cr>",
-  { desc = "Grep args" }
-)
-vim.keymap.set("n", "<leader>fd", "<cmd>Telescope dir live_grep<CR>", { desc = "Grep in directory" })
-vim.keymap.set("n", "<leader>fD", "<cmd>FileInDirectory<CR>", { desc = "File in directory" })
-vim.keymap.set("n", "<leader>fM", "<cmd>Telescope bookmarks list<CR>", { desc = "List bookmarks" })
-vim.keymap.set(
-  "n",
-  "mm",
-  "<cmd>lua require('bookmarks').bookmark_toggle()<cr>",
-  { desc = "add or remove bookmark at current line" }
-)
-vim.keymap.set(
-  "n",
-  "mc",
-  "<cmd>lua require('bookmarks').bookmark_clean()<cr>",
-  { desc = "clean all marks in local buffer" }
-)
-vim.keymap.set(
-  "n",
-  "mi",
-  "<cmd>lua require('bookmarks').bookmark_ann()<cr>",
-  { desc = "add or edit mark annotation at current line" }
-)
-vim.keymap.set(
-  "n",
-  "mn",
-  "<cmd>lua require('bookmarks').bookmark_next()<cr>",
-  { desc = "jump to next mark in local buffer" }
-)
-vim.keymap.set(
-  "n",
-  "mp",
-  "<cmd>lua require('bookmarks').bookmark_prev()<cr>",
-  { desc = "jump to previous mark in local buffer" }
-)
-vim.keymap.set(
-  "n",
-  "ml",
-  "<cmd>lua require('bookmarks').bookmark_list()<cr>",
-  { desc = "show marked file list in quickfix window" }
-)
--- vim.keymap.set("n", "<F8>", "<cmd>Tagbar<cr>", { desc = "Open/Close tagbar" ,noremap = true})
-vim.keymap.set("n", "<F2>", function()
-  local base_search_dir = vim.g.base_search_dir
-  if base_search_dir == nil or base_search_dir == "" then
-    base_search_dir = require("utils.select-dir").load_dir()
-  end
-  if base_search_dir ~= nil then
-    vim.notify(base_search_dir, "info", {
-      title = "base seach dir",
-    })
-  else
-    vim.notify("Null", "info", {
-      title = "base seach dir",
-    })
-  end
-end, { desc = "show search base directory" })
-vim.keymap.set("n", "<leader><F2>", function()
-  require("utils.select-dir").get_dirs()
-end, { desc = "modified search base directory" })
-vim.keymap.set("n", "[<F2>", function()
-  require("utils.select-dir").move_prev()
-end, { desc = "Prev of search directory" })
-vim.keymap.set("n", "]<F2>", function()
-  require("utils.select-dir").move_next()
-end, { desc = "Next of search directory" })
-vim.keymap.set("n", "<leader>f<F2>", function()
-  require("utils.select-dir").dir_history()
-end, { desc = "History of search directory" })
 
-vim.keymap.set("v", "<C-f>", function()
-  local base_search_dir = vim.g.base_search_dir
+map("n", "<leader>fg", function()
+  require("telescope").extensions.live_grep_args.live_grep_args()
+end, { desc = "Grep args" })
+map("n", "<leader>fd", "<cmd>Telescope dir live_grep<CR>", { desc = "Grep in directory" })
+map("n", "<leader>fD", "<cmd>FileInDirectory<CR>", { desc = "File in directory" })
+map("n", "<leader>fM", "<cmd>Telescope bookmarks list<CR>", { desc = "List bookmarks" })
+map("n", "<leader>f<CR>", function()
+  require("telescope.builtin").resume()
+end, { desc = "Resume previous search" })
 
-  if base_search_dir == nil or base_search_dir == "" then
-    base_search_dir = require("utils.select-dir").load_dir()
-  end
-
+map("v", "<C-f>", function()
+  local dir = get_base_search_dir()
   local _, ls, cs = unpack(vim.fn.getpos("v"))
   local _, le, ce = unpack(vim.fn.getpos("."))
 
@@ -132,24 +69,60 @@ vim.keymap.set("v", "<C-f>", function()
   require("telescope.builtin").live_grep({
     postfix = "  --regexp ",
     default_text = word_under_cursor,
-    search_dirs = { base_search_dir },
+    search_dirs = dir and { dir } or nil,
   })
 end, { desc = "Find visual word in path folder" })
 
-vim.keymap.set("i", "jj", "<Esc>", { noremap = true })
-vim.keymap.set("n", "<leader>f<CR>", function()
-  require("telescope.builtin").resume()
-end, { desc = "Resume previous search" })
-
-vim.keymap.set({ "n", "i", "t" }, "<C-f>", function()
-  local base_search_dir = vim.g.base_search_dir
-  if base_search_dir == nil or base_search_dir == "" then
-    base_search_dir = require("utils.select-dir").load_dir()
-  end
+map({ "n", "i", "t" }, "<C-f>", function()
+  local dir = get_base_search_dir()
   require("telescope").extensions.live_grep_args.live_grep_args({
-    search_dirs = { base_search_dir },
+    search_dirs = dir and { dir } or nil,
     postfix = "--fixed-strings",
   })
 end, { desc = "Find word in path folder" })
-vim.api.nvim_set_keymap("n", "<leader>ch", ":Copilot panel hide<CR>", { noremap = true, silent = true })
-vim.api.nvim_set_keymap("n", "<leader>co", ":Copilot panel<CR>", { noremap = true, silent = true })
+
+-- Search Base Directory Management
+map("n", "<F2>", function()
+  local dir = get_base_search_dir()
+  vim.notify(dir or "Null", vim.log.levels.INFO, { title = "base search dir" })
+end, { desc = "Show search base directory" })
+
+map("n", "<leader><F2>", function()
+  require("utils.select-dir").get_dirs()
+end, { desc = "Modify search base directory" })
+
+map("n", "[<F2>", function()
+  require("utils.select-dir").move_prev()
+end, { desc = "Prev search directory" })
+
+map("n", "]<F2>", function()
+  require("utils.select-dir").move_next()
+end, { desc = "Next search directory" })
+
+map("n", "<leader>f<F2>", function()
+  require("utils.select-dir").dir_history()
+end, { desc = "History of search directory" })
+
+-- Bookmarks
+map("n", "mm", function()
+  require("bookmarks").bookmark_toggle()
+end, { desc = "Add or remove bookmark at current line" })
+map("n", "mc", function()
+  require("bookmarks").bookmark_clean()
+end, { desc = "Clean all marks in local buffer" })
+map("n", "mi", function()
+  require("bookmarks").bookmark_ann()
+end, { desc = "Add or edit mark annotation at current line" })
+map("n", "mn", function()
+  require("bookmarks").bookmark_next()
+end, { desc = "Jump to next mark in local buffer" })
+map("n", "mp", function()
+  require("bookmarks").bookmark_prev()
+end, { desc = "Jump to previous mark in local buffer" })
+map("n", "ml", function()
+  require("bookmarks").bookmark_list()
+end, { desc = "Show marked file list in quickfix window" })
+
+-- Copilot
+map("n", "<leader>ch", "<cmd>Copilot panel hide<CR>", { desc = "Copilot panel hide" })
+map("n", "<leader>co", "<cmd>Copilot panel<CR>", { desc = "Copilot panel" })

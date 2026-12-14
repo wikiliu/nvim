@@ -6,14 +6,18 @@ return {
     "CMakePickBuild",
     "CMakePickTarget",
     "CMakeConfigure",
+    "CMakePrintRoot",
+    "CMakeProbeTargets",
     "MakeTargetScp",
+    "MakeTargetEditScp",
+    "MakeTargetEditCfg",
     "MakeTargetLazyDocker",
   },
   opts = {
     scp = {
       enable = true,
       user = "rickliu",
-      ip = "10.30.16.114",
+      ip = "10.30.16.221",
       remote_dir = "/home/rickliu/driver",
       password = "1",
       prefer = "auto",
@@ -32,9 +36,6 @@ return {
   },
   config = function(_, opts)
     require("make_target").setup(opts)
-    pcall(function()
-      require("make_target.scp").setup(opts.scp or {})
-    end)
   end,
   keys = {
     { "<leader>fs", "<cmd>MakeTargetScp<cr>", desc = "SCP artifact" },

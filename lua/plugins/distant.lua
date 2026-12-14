@@ -1,6 +1,10 @@
 return {
   "chipsenkbeil/distant.nvim",
   branch = "v0.3",
+  cmd = { "DistantConnect", "DistantDisconnect", "DistantEdit", "Distant" },
+  keys = {
+    { "<leader>dc", "<cmd>DistantConnect<cr>", desc = "Distant Connect" },
+  },
   config = function()
     require("distant"):setup({
       servers = {

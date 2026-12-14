@@ -1,6 +1,5 @@
--- since this is just an example spec, don't actually loadri3_egl_surfaced anything here and return an empty spec
--- stylua: ignore
--- if true then return {} end
+-- Example spec file — disabled. To enable, comment out the early return below.
+if true then return {} end
 
 -- every spec file under the "plugins" directory will be loaded automatically by lazy.nvim
 --
@@ -14,20 +13,18 @@ return {
     enabled = true,
   },
   { "kkharji/sqlite.lua" },
-  { "nvim-lua/plenary.nvim", branch = master },
+  { "nvim-lua/plenary.nvim", branch = "master" },
   {
     "princejoogie/dir-telescope.nvim",
     -- telescope.nvim is a required dependency
-    requires = { "nvim-telescope/telescope.nvim" },
+    dependencies = { "nvim-telescope/telescope.nvim" },
+    cmd = { "FileInDirectory", "DirGrep" },
     config = function()
       require("dir-telescope").setup({
-        -- these are the default options set
         hidden = true,
         no_ignore = false,
         show_preview = true,
       })
     end,
-    lazy = false,
   },
-
 }

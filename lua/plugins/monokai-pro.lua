@@ -1,8 +1,8 @@
 return {
   "loctvl842/monokai-pro.nvim",
-  lazy = false,
+  lazy = true,
+  event = "VeryLazy",
   branch = "master",
-  priority = 1000,
   config = function()
     local monokai = require("monokai-pro")
     monokai.setup({

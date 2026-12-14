@@ -3,92 +3,75 @@
 --
 -- Add any additional autocmds here
 -- with `vim.api.nvim_create_autocmd`
---
--- Or remove existing autocmds by their group name (which is prefixed with `lazyvim_` for the defaults)
--- e.g. vim.api.nvim_del_augroup_by_name("lazyvim_wrap_spell")
 
--- Disable autoformat for lua files
-vim.api.nvim_create_autocmd({ "FileType" }, {
+local user_augroup = vim.api.nvim_create_augroup("user_config_autocmds", { clear = true })
+
+-- Enable autoformat for lua files
+vim.api.nvim_create_autocmd("FileType", {
+  group = user_augroup,
   pattern = { "lua" },
   callback = function()
     vim.b.autoformat = true
   end,
 })
 
+-- Restore per-project search directory history (autocmds.lua runs on VeryLazy, after VimEnter)
+vim.schedule(function()
+  require("utils.select-dir").load_dir()
+end)
+
+vim.api.nvim_create_autocmd("VimLeave", {
+  group = user_augroup,
+  callback = function()
+    require("utils.select-dir").save_dir()
+  end,
+})
+
+-- Format only git-changed hunks in the current buffer
 vim.api.nvim_create_user_command("DiffFormatFile", function()
-  -- 获取当前文件的完整路径
   local filepath = vim.fn.expand("%:p")
+  if filepath == "" then
+    vim.notify("DiffFormatFile: current buffer has no file path", vim.log.levels.WARN)
+    return
+  end
 
-  -- 获取当前缓冲区的编号
   local bufnr = vim.api.nvim_get_current_buf()
+  local diff_output = vim.fn.system({ "git", "diff", "--unified=0", "--", filepath })
+  if vim.v.shell_error ~= 0 then
+    vim.notify("DiffFormatFile: git diff failed", vim.log.levels.ERROR)
+    return
+  end
 
-  -- 执行git diff命令只针对当前文件
-  local diff_cmd = "git diff --unified=0 " .. vim.fn.shellescape(filepath)
-
-  local diff_output = vim.fn.system(diff_cmd)
-  local lines = diff_output:gmatch("[^\n\r]+")
   local ranges = {}
-  for line in lines do
+  for line in diff_output:gmatch("[^\n\r]+") do
     if line:find("^@@") then
-      local line_nums = line:match("%+.- ")
-      if line_nums:find(",") then
-        local _, _, first, second = line_nums:find("(%d+),(%d+)")
-        print(first)
-        table.insert(ranges, {
-          start = { tonumber(first), 0 },
-          ["end"] = { tonumber(first) + tonumber(second), 0 },
-        })
-      else
-        local first = tonumber(line_nums:match("%d+"))
+      local start_str, count_str = line:match("%+(%d+),?(%d*)")
+      local first = tonumber(start_str)
+      local count = count_str ~= "" and tonumber(count_str) or 1
+      if first and count > 0 then
         table.insert(ranges, {
           start = { first, 0 },
-          ["end"] = { first + 1, 0 },
+          ["end"] = { first + count - 1, 0 },
         })
       end
     end
   end
-  local format = require("conform").format
-  for _, range in pairs(ranges) do
-    format({
-      range = range,
+
+  if #ranges == 0 then
+    vim.notify("DiffFormatFile: no changed lines to format", vim.log.levels.INFO)
+    return
+  end
+
+  local conform = require("conform")
+  for i = #ranges, 1, -1 do
+    conform.format({
+      bufnr = bufnr,
+      range = ranges[i],
     })
   end
-end, { desc = "Format changed file" })
+end, { desc = "Format git-changed lines in current file" })
 
-vim.api.nvim_create_user_command("DiffFormatFile", function()
-  local tracked_files = vim.fn.systemlist("git ls-files")
-  local diff_cmd = "git diff --unified=0 -- " .. table.concat(tracked_files, " ")
-  local diff_output = vim.fn.system(diff_cmd)
-  local lines = diff_output:gmatch("[^\n\r]+")
-  local ranges = {}
-  for line in lines do
-    if line:find("^@@") then
-      local line_nums = line:match("%+.- ")
-      if line_nums:find(",") then
-        local _, _, first, second = line_nums:find("(%d+),(%d+)")
-        print(first)
-        table.insert(ranges, {
-          start = { tonumber(first), 0 },
-          ["end"] = { tonumber(first) + tonumber(second), 0 },
-        })
-      else
-        local first = tonumber(line_nums:match("%d+"))
-        table.insert(ranges, {
-          start = { first, 0 },
-          ["end"] = { first + 1, 0 },
-        })
-      end
-    end
-  end
-  local format = require("conform").format
-  for _, range in pairs(ranges) do
-    format({
-      range = range,
-    })
-  end
-end, { desc = "Format changed lines" })
-
--- 安全加载本地配置
+-- Load project-local Neovim config if present
 local local_config = vim.fn.getcwd() .. "/.vscode/.nvim.lua"
 if vim.fn.filereadable(local_config) == 1 then
   dofile(local_config)

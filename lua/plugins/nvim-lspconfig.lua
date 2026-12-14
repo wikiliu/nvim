@@ -14,31 +14,20 @@ return {
             ".git",
             "compile_commands.json",
             "compile_flags.txt",
-            "configure.ac", -- AutoTools
-            "Makefile",
             "configure.ac",
+            "Makefile",
             "configure.in",
             "config.h.in",
             "meson.build",
             "meson_options.txt",
             "build.ninja",
           }
+          opts.capabilities = opts.capabilities or {}
           opts.capabilities.offsetEncoding = { "utf-16" }
-          if not opts.cmd then
-            opts.cmd = { "clangd" }
-          end
-          local function is_git_repo()
-            local handle = io.popen("git rev-parse --is-inside-work-tree 2>/dev/null")
-            if handle then
-              local result = handle:read("*a")
-              handle:close()
-              if result then
-                return result:match("true") ~= nil
-              end
-            end
-            return false
-          end
-          if is_git_repo() then
+          opts.cmd = opts.cmd or { "clangd" }
+
+          local in_git_repo = vim.fs.find(".git", { upward = true, path = vim.fn.getcwd() })[1] ~= nil
+          if in_git_repo and not vim.tbl_contains(opts.cmd, "--header-insertion=never") then
             table.insert(opts.cmd, "--header-insertion=never")
           end
         end,

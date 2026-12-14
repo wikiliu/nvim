@@ -2,7 +2,7 @@ return {
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "murphy",
+      colorscheme = "monokai-pro-spectrum",
     },
   },
 

@@ -1,5 +1,12 @@
 return {
   "mfussenegger/nvim-dap",
+  keys = {
+    { "<F5>", "<cmd>lua require('dap').continue()<cr>", desc = "DAP Continue" },
+    { "<F9>", "<cmd>lua require('dap').toggle_breakpoint()<cr>", desc = "DAP Toggle Breakpoint" },
+    { "<F10>", "<cmd>lua require('dap').step_over()<cr>", desc = "DAP Step Over" },
+    { "<F11>", "<cmd>lua require('dap').step_into()<cr>", desc = "DAP Step Into" },
+    { "<F12>", "<cmd>lua require('dap').step_out()<cr>", desc = "DAP Step Out" },
+  },
   config = function()
     local dap = require("dap")
     -- load mason-nvim-dap here, after all adapters have been setup
