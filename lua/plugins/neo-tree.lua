@@ -1,15 +1,23 @@
-local get_path = function(state)
+local function get_node_dir(state)
   local node = state.tree:get_node()
   if node.type == "directory" then
-    return node.path
+    return node:get_id()
   end
   return node:get_parent_id()
 end
-local do_setcd = function(state)
-  local p = get_path(state)
-  print(p) -- show in command line
-  vim.cmd(string.format('exec(":lcd %s")', p))
+
+local function do_setcd(state)
+  local p = get_node_dir(state)
+  vim.cmd.lcd(p)
   return p
+end
+
+local function get_snacks()
+  local ok, snacks = pcall(require, "snacks")
+  if ok and snacks then
+    return snacks
+  end
+  return nil
 end
 
 return {
@@ -20,103 +28,98 @@ return {
     "miversen33/netman.nvim",
   },
   opts = function(_, opts)
-    opts.commands = {}
+    opts.commands = opts.commands or {}
+    opts.window = opts.window or {}
+    opts.window.mappings = opts.window.mappings or {}
 
     opts.commands.copy_locate_path = function(state)
-      local node = state.tree:get_node()
-      local path = node:get_id()
-      path = node.type == "directory" and path or vim.fn.fnamemodify(path, ":h")
-      path = path .. "/"
-      vim.fn.setreg("l", path)
+      local path = get_node_dir(state) .. "/"
       vim.g.base_search_dir = path
-      require("utils.select-dir").save_unique_string(vim.g.base_search_dir)
-      vim.notify(path, "info", {
-        title = "base seach dir",
-      })
-
-      path = vim.fn.fnamemodify(path, ":~:.:h")
-
-      -- 设置寄存器
-      local register = "l"
-      vim.cmd("let @" .. register .. " = " .. vim.fn.string(path))
+      require("utils.select-dir").save_unique_string(path)
+      vim.notify(path, vim.log.levels.INFO, { title = "Base Search Dir" })
+      vim.fn.setreg("l", vim.fn.fnamemodify(path, ":~:.:h"))
     end
+
     opts.commands.grep_in_path = function(state)
-      local node = state.tree:get_node()
-      local path = node:get_id()
-      path = node.type == "directory" and path or vim.fn.fnamemodify(path, ":h")
-      require("telescope.builtin").live_grep({ search_dirs = { path } })
+      local snacks = get_snacks()
+      if snacks and snacks.picker then
+        snacks.picker.grep({ cwd = get_node_dir(state) })
+      else
+        vim.notify("Snacks picker not available", vim.log.levels.WARN)
+      end
     end
+
+    opts.commands.find_in_dir = function(state)
+      local snacks = get_snacks()
+      if snacks and snacks.picker then
+        snacks.picker.files({ cwd = get_node_dir(state) })
+      else
+        vim.notify("Snacks picker not available", vim.log.levels.WARN)
+      end
+    end
+
     opts.commands.spectre = function(state)
       local p = do_setcd(state)
       require("grug-far").grug_far({ prefills = { paths = p } })
-
-      -- require("spectre").open({
-      --   is_insert_mode = true,
-      --   cwd = p,
-      --   is_close = false, -- close an exists instance of spectre and open new
-      -- })
     end
 
     opts.window.mappings.L = "copy_locate_path"
     opts.window.mappings.P = "toggle_preview"
     opts.window.mappings.G = "grep_in_path"
+    opts.window.mappings.F = "find_in_dir"
     opts.window.mappings["<leader>r"] = "spectre"
     opts.window.mappings["<tab>"] = "preview"
     opts.window.mappings["<cr>"] = "open"
 
     opts.window.mappings.uu = {
       function(state)
-        vim.cmd("TransferUpload " .. state.tree:get_node().path)
+        vim.cmd("TransferUpload " .. vim.fn.fnameescape(state.tree:get_node().path))
       end,
       desc = "upload file or directory",
       nowait = true,
     }
 
-    -- download (sync files)
     opts.window.mappings.ud = {
       function(state)
-        vim.cmd("TransferDownload" .. state.tree:get_node().path)
+        vim.cmd("TransferDownload " .. vim.fn.fnameescape(state.tree:get_node().path))
       end,
       desc = "download file or directory",
       nowait = true,
     }
 
-    -- diff directory with remote
     opts.window.mappings.uf = {
       function(state)
-        local node = state.tree:get_node()
-        local context_dir = node.path
-        if node.type ~= "directory" then
-          -- if not a directory
-          -- one level up
-          context_dir = context_dir:gsub("/[^/]*$", "")
-        end
-        vim.cmd("TransferDirDiff " .. context_dir)
+        local context_dir = get_node_dir(state)
+        vim.cmd("TransferDirDiff " .. vim.fn.fnameescape(context_dir))
         vim.cmd("Neotree close")
       end,
       desc = "diff with remote",
     }
 
-    opts.commands.find_in_dir = function(state)
-      local node = state.tree:get_node()
-      local path = node.type == "file" and node:get_parent_id() or node:get_id()
-      require("telescope.builtin").find_files({ cwd = path })
+    local function open_terminal(state, direction)
+      local snacks = get_snacks()
+      if not (snacks and snacks.terminal) then
+        return vim.notify("Snacks terminal not available", vim.log.levels.WARN)
+      end
+      local win_opts
+      if direction == "float" then
+        win_opts = { style = "float", border = "rounded" }
+      elseif direction == "horizontal" then
+        win_opts = { position = "bottom", height = 0.3 }
+      else
+        win_opts = { position = "right", width = 0.4 }
+      end
+      snacks.terminal.toggle(nil, { cwd = get_node_dir(state), win = win_opts })
     end
-    opts.window.mappings.F = "find_in_dir"
 
-    local toggleterm_in_direction = function(state, direction)
-      local node = state.tree:get_node()
-      local path = node.type == "file" and node:get_parent_id() or node:get_id()
-      require("toggleterm.terminal").Terminal:new({ dir = path, direction = direction }):toggle()
-    end
     local prefix = "T"
     ---@diagnostic disable-next-line: assign-type-mismatch
     opts.window.mappings[prefix] =
       { "show_help", nowait = false, config = { title = "New Terminal", prefix_key = prefix } }
     for suffix, direction in pairs({ f = "float", h = "horizontal", v = "vertical" }) do
-      local command = "toggleterm_" .. direction
+      local command = "terminal_" .. direction
       opts.commands[command] = function(state)
-        toggleterm_in_direction(state, direction)
+        open_terminal(state, direction)
       end
       opts.window.mappings[prefix .. suffix] = command
     end

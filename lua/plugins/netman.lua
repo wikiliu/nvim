@@ -1,7 +1,14 @@
 return {
   "miversen33/netman.nvim",
-  -- Note, you do not need this if you plan on using Netman with any of the
-  -- supported UI Tools such as Neo-tree
+  lazy = true,
+  cmd = {
+    "NmloadProvider",
+    "NmunloadProvider",
+    "NmreloadProvider",
+    "Nmlogs",
+    "Nmdelete",
+    "Nmread",
+    "Nmwrite",
+  },
   config = true,
-  lazy = false,
 }

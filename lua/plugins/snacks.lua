@@ -1,7 +1,17 @@
 return {
   "folke/snacks.nvim",
-  event = "VeryLazy",
   opts = {
+    picker = {
+      enabled = true,
+      win = {
+        input = {
+          keys = {
+            ["<C-p>"] = { "history_back", mode = { "i", "n" } },
+            ["<C-n>"] = { "history_forward", mode = { "i", "n" } },
+          },
+        },
+      },
+    },
     styles = {
       terminal = {
         keys = {

@@ -1,3 +1,7 @@
+local function prompt_executable()
+  return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+end
+
 return {
   "mfussenegger/nvim-dap",
   config = function()
@@ -27,9 +31,7 @@ return {
         name = "GDB Launch",
         type = "gdb",
         request = "launch",
-        program = function()
-          return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
-        end,
+        program = prompt_executable,
         cwd = "${workspaceFolder}",
         stopAtBeginningOfMainSubprogram = false,
       },
@@ -37,9 +39,7 @@ return {
         name = "GDB Select and attach to process",
         type = "gdb",
         request = "attach",
-        program = function()
-          return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
-        end,
+        program = prompt_executable,
         pid = function()
           local name = vim.fn.input("Executable name (filter): ")
           return require("dap.utils").pick_process({ filter = name })
@@ -51,22 +51,21 @@ return {
         type = "gdb",
         request = "attach",
         target = "localhost:1234",
-        program = function()
-          return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
-        end,
+        program = prompt_executable,
         cwd = "${workspaceFolder}",
       },
       {
-        name = "gdbserver custom port ",
+        name = "gdbserver custom port",
         type = "gdb",
         request = "attach",
         target = function()
           return vim.fn.input("ip:port : ")
         end,
-        cwd = "${workspacefolder}",
+        cwd = "${workspaceFolder}",
       },
     }
     dap.configurations.cpp = dap.configurations.c
+
     -- setup dap config by VsCode launch.json file
     local vscode = require("dap.ext.vscode")
     local json = require("plenary.json")

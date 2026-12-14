@@ -1,6 +1,6 @@
 return {
   "loctvl842/monokai-pro.nvim",
-  lazy = false,
+  lazy = true,
   branch = "master",
   priority = 1000,
   config = function()
@@ -28,15 +28,13 @@ return {
       inc_search = "background", -- underline | background
       background_clear = {
         "float_win",
-        "toggleterm",
-        "telescope",
         "which-key",
         "renamer",
         "notify",
         -- "nvim-tree",
         "neo-tree",
         "bufferline", -- better used if background of `neo-tree` or `nvim-tree` is cleared
-      }, -- "float_win", "toggleterm", "telescope", "which-key", "renamer", "neo-tree", "nvim-tree", "bufferline"
+      }, -- "float_win", "which-key", "renamer", "neo-tree", "nvim-tree", "bufferline"
       plugins = {
         bufferline = {
           underline_selected = false,

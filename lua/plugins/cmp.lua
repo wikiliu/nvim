@@ -1,3 +1,5 @@
+local unpack = table.unpack or unpack
+
 return {
   {
     "hrsh7th/nvim-cmp",
@@ -25,7 +27,7 @@ return {
       }
 
       opts.enabled = function()
-        return vim.api.nvim_buf_get_option(0, "buftype") ~= "prompt" or require("cmp_dap").is_dap_buffer()
+        return vim.bo.buftype ~= "prompt" or require("cmp_dap").is_dap_buffer()
       end
 
       cmp.setup.filetype({ "dap-repl", "dapui_watches", "dapui_hover" }, {
@@ -34,8 +36,7 @@ return {
         },
       })
 
-      local has_words_before = function()
-        unpack = unpack or table.unpack
+      local function has_words_before()
         local line, col = unpack(vim.api.nvim_win_get_cursor(0))
         return col ~= 0 and vim.api.nvim_buf_get_lines(0, line - 1, line, true)[1]:sub(col, col):match("%s") == nil
       end
